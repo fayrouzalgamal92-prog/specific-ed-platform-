@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة كلية التربية النوعية - جامعة القاهرة</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { background: #f8fafc; color: #0f172a; min-height: 100vh; padding: 16px; }
+    .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .subtitle { font-size: 12px; font-weight: 700; color: #4f46e5; }
+    h1 { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    h2 { font-size: 18px; font-weight: 700; }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .user-bar { align-items: center; gap: 10px; }
+    .badge { font-size: 13px; background: #f1f5f9; padding: 6px 12px; border-radius: 8px; font-weight: 600; }
+    .btn { border: none; border-radius: 10px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .btn-primary { background: #4f46e5; color: #fff; }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-danger { background: #e11d48; color: #fff; padding: 6px 14px; font-size: 13px; }
+    .btn-warning { background: #d97706; color: #fff; }
+    .btn-full { width: 100%; }
+    .auth-box { max-width: 520px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .tabs { display: flex; gap: 8px; background: #f1f5f9; padding: 4px; border-radius: 12px; }
+    .tab-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; background: transparent; color: #475569; }
+    .tab-btn.active { background: #fff; color: #0f172a; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .form { display: flex; flex-direction: column; gap: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select { width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font-size: 14px; background: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+    .stat-label { font-size: 12px; color: #64748b; }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 4px; }
+    .msg { font-size: 13px; text-align: center; min-height: 20px; font-weight: 600; }
+    .msg.error { color: #e11d48; }
+    .msg.ok { color: #047857; }
+    .list-item { padding: 12px 0; border-bottom: 1px solid #f1f5f9; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .list-item:last-child { border-bottom: none; }
+    .pill { font-size: 12px; background: #f1f5f9; padding: 4px 10px; border-radius: 8px; }
+    @media (max-width: 500px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div>
+        <p class="subtitle">كلية التربية النوعية · جامعة القاهرة</p>
+        <h1>منصة إدارة المقررات والجداول والمواعيد</h1>
+      </div>
+      <div id="userBar" class="user-bar hidden">
+        <span id="userBadge" class="badge"></span>
+        <button id="logoutBtn" class="btn btn-danger">تسجيل الخروج</button>
+      </div>
+    </header>
+
+    <section id="authSection" class="card auth-box">
+      <div class="tabs">
+        <button id="tabLogin" class="tab-btn active">تسجيل الدخول</button>
+        <button id="tabRegister" class="tab-btn">تسجيل طالب جديد</button>
+      </div>
+
+      <form id="loginForm" class="form">
+        <div>
+          <label>البريد الإلكتروني</label>
+          <input id="loginEmail" type="email" required placeholder="name@example.com" />
+        </div>
+        <div>
+          <label>كلمة المرور</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">دخول إلى المنصة</button>
+      </form>
+
+      <form id="registerForm" class="form hidden">
+        <div>
+          <label>الاسم الرباعي</label>
+          <input id="regName" type="text" required />
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>الرقم الجامعي</label>
+            <input id="regCode" type="text" required />
+          </div>
+          <div>
+            <label>المستوى الدراسي</label>
+            <select id="regLevel">
+              <option value="1">المستوى الأول</option>
+              <option value="2">المستوى الثاني</option>
+              <option value="3">المستوى الثالث</option>
+              <option value="4">المستوى الرابع</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label>البريد الإلكتروني</label>
+          <input id="regEmail" type="email" required />
+        </div>
+        <div>
+          <label>كلمة المرور</label>
+          <input id="regPassword" type="password" required minlength="6" />
+        </div>
+        <button type="submit" class="btn btn-success btn-full">إنشاء حساب طالب جديد</button>
+      </form>
+
+      <p id="authMsg" class="msg"></p>
+    </section>
+
+    <main id="dashboardSection" class="hidden" style="display:flex; flex-direction:column; gap:20px;">
+      <div class="grid-3">
+        <div class="card">
+          <p class="stat-label">الدور الحالي</p>
+          <p id="roleDisplay" class="stat-val" style="color:#4338ca;">—</p>
+        </div>
+        <div class="card">
+          <p class="stat-label">المقررات المتاحة / المسجلة</p>
+          <p id="coursesCount" class="stat-val">0</p>
+        </div>
+        <div class="card">
+          <p class="stat-label">حالة الجدول</p>
+          <p id="scheduleStatus" class="stat-val" style="color:#d97706;">مفتوح للاختيار</p>
+        </div>
+      </div>
+
+      <section class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+          <h2>المقررات الدراسية والمواعيد</h2>
+          <div style="display:flex; gap:8px;">
+            <button id="lockScheduleBtn" class="btn btn-primary">تثبيت الجدول</button>
+            <button id="unlockScheduleBtn" class="btn btn-warning hidden">فك القفل للتعديل (أدمن)</button>
+          </div>
+        </div>
+        <div id="coursesList"></div>
+      </section>
+
+      <section class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <h2>التكليفات والمواعيد والإشعارات</h2>
+        <div id="activityFeed" style="font-size:14px; color:#475569; line-height:1.8;">
+          <p>جاري تحميل بيانات التكليفات والمواعيد والإشعارات من قاعدة البيانات...</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://pufvtkenorrqsxpnwdgp.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_o5KPHlwKdBcuUvyU8rO3kQ_jpAGYnuQ";
+
+    const authSection = document.getElementById("authSection");
+    const dashboardSection = document.getElementById("dashboardSection");
+    const userBar = document.getElementById("userBar");
+    const userBadge = document.getElementById("userBadge");
+    const authMsg = document.getElementById("authMsg");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabRegister = document.getElementById("tabRegister");
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
+
+    function setMsg(text, isError = false) {
+      authMsg.textContent = text;
+      authMsg.className = "msg " + (isError ? "error" : "ok");
+    }
+
+    if (!window.supabase) {
+      setMsg("تعذّر تحميل مكتبة الاتصال بقاعدة البيانات. تأكدي من اتصال الإنترنت وأعيدي تحميل الصفحة.", true);
+    }
+
+    const supabaseClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let currentProfile = null;
+    let isScheduleLocked = false;
+
+    tabLogin.addEventListener("click", () => {
+      loginForm.classList.remove("hidden");
+      registerForm.classList.add("hidden");
+      tabLogin.classList.add("active");
+      tabRegister.classList.remove("active");
+      setMsg("");
+    });
+
+    tabRegister.addEventListener("click", () => {
+      registerForm.classList.remove("hidden");
+      loginForm.classList.add("hidden");
+      tabRegister.classList.add("active");
+      tabLogin.classList.remove("active");
+      setMsg("");
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!supabaseClient) return setMsg("لا يوجد اتصال بـ Supabase حالياً.", true);
+      setMsg("جاري تسجيل الدخول...");
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) setMsg(error.message, true);
+    });
+
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!supabaseClient) return setMsg("لا يوجد اتصال بـ Supabase حالياً.", true);
+      setMsg("جاري إنشاء الحساب...");
+      const fullName = document.getElementById("regName").value.trim();
+      const studentCode = document.getElementById("regCode").value.trim();
+      const level = Number(document.getElementById("regLevel").value);
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: fullName, student_code: studentCode, level, role: "student" } }
+      });
+
+      if (error) {
+        setMsg(error.message, true);
+        return;
+      }
+
+      if (data && data.user) {
+        await supabaseClient.from("profiles").upsert({
+          id: data.user.id,
+          email,
+          full_name: fullName,
+          student_code: studentCode,
+          level,
+          role: "student"
+        });
+      }
+      setMsg("تم إنشاء الحساب. إذا كان تأكيد البريد مفعّلًا فراجع بريدك، وإلا سيتم دخولك تلقائيًا.");
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+    });
+
+    document.getElementById("lockScheduleBtn").addEventListener("click", () => {
+      isScheduleLocked = true;
+      updateScheduleUI();
+    });
+
+    document.getElementById("unlockScheduleBtn").addEventListener("click", () => {
+      isScheduleLocked = false;
+      updateScheduleUI();
+    });
+
+    function updateScheduleUI() {
+      const statusEl = document.getElementById("scheduleStatus");
+      const lockBtn = document.getElementById("lockScheduleBtn");
+      const unlockBtn = document.getElementById("unlockScheduleBtn");
+      const role = (currentProfile && currentProfile.role) ? currentProfile.role : "student";
+
+      if (isScheduleLocked) {
+        statusEl.textContent = "مقفول ومثبّت";
+        statusEl.style.color = "#047857";
+        lockBtn.classList.add("hidden");
+        if (role === "admin") unlockBtn.classList.remove("hidden");
+      } else {
+        statusEl.textContent = "مفتوح للاختيار";
+        statusEl.style.color = "#d97706";
+        lockBtn.classList.remove("hidden");
+        unlockBtn.classList.add("hidden");
+      }
+    }
+
+    async function loadDashboard(user) {
+      authSection.classList.add("hidden");
+      dashboardSection.classList.remove("hidden");
+      userBar.classList.remove("hidden");
+      userBar.classList.add("flex");
+
+      const { data: profile } = await supabaseClient
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      currentProfile = profile || { full_name: user.email, role: "student" };
+      const roleLabels = { student: "طالب", teacher: "عضو هيئة تدريس", admin: "مدير النظام" };
+      userBadge.textContent = `${currentProfile.full_name || user.email} (${roleLabels[currentProfile.role] || currentProfile.role})`;
+      document.getElementById("roleDisplay").textContent = roleLabels[currentProfile.role] || currentProfile.role;
+      updateScheduleUI();
+
+      const { data: courses } = await supabaseClient.from("courses").select("*").limit(40);
+      const coursesList = document.getElementById("coursesList");
+      document.getElementById("coursesCount").textContent = courses ? courses.length : 0;
+
+      if (!courses || courses.length === 0) {
+        coursesList.innerHTML = `<p style="padding:10px 0; color:#64748b; font-size:14px;">لا توجد مقررات مضافة بعد في جدول courses.</p>`;
+      } else {
+        coursesList.innerHTML = courses.map(c => `
+          <div class="list-item">
+            <div>
+              <p style="font-weight:700; font-size:14px;">${c.title || c.name || "مقرر دراسي"}</p>
+              <p style="font-size:12px; color:#64748b;">الكود: ${c.code || "—"} · المستوى: ${c.level || "—"}</p>
+            </div>
+            <span class="pill">${c.schedule || c.slot || "موعد محدد"}</span>
+          </div>
+        `).join("");
+      }
+
+      const [assignmentsRes, appointmentsRes, notificationsRes] = await Promise.all([
+        supabaseClient.from("assignments").select("*").limit(5),
+        supabaseClient.from("appointments").select("*").limit(5),
+        supabaseClient.from("notifications").select("*").limit(5)
+      ]);
+
+      document.getElementById("activityFeed").innerHTML = `
+        <p><strong>التكليفات:</strong> ${(assignmentsRes.data && assignmentsRes.data.length) || 0} عناصر متاحة</p>
+        <p><strong>المواعيد المحجوزة:</strong> ${(appointmentsRes.data && appointmentsRes.data.length) || 0} مواعيد</p>
+        <p><strong>الإشعارات:</strong> ${(notificationsRes.data && notificationsRes.data.length) || 0} إشعارات</p>
+      `;
+    }
+
+    if (supabaseClient) {
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        if (session && session.user) {
+          loadDashboard(session.user);
+        } else {
+          currentProfile = null;
+          authSection.classList.remove("hidden");
+          dashboardSection.classList.add("hidden");
+          userBar.classList.add("hidden");
+          userBar.classList.remove("flex");
+        }
+      });
+    }
+  </script>
+</body>
+</html>
